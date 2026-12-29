@@ -70,28 +70,13 @@ class PrivateScaffold extends ConsumerWidget {
               indicatorColor: colors.primaryContainer,
               labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
               onDestinationSelected: (i) => context.go(
-                ['/chats', '/updates', '/calls', '/groups', '/settings'][i],
+                ['/chats', '/settings'][i],
               ),
               destinations: const [
                 NavigationDestination(
                   icon: Icon(Icons.chat_bubble_outline_rounded),
                   selectedIcon: Icon(Icons.chat_bubble_rounded),
                   label: 'Chats',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.auto_awesome_outlined),
-                  selectedIcon: Icon(Icons.auto_awesome),
-                  label: 'Updates',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.call_outlined),
-                  selectedIcon: Icon(Icons.call),
-                  label: 'Calls',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.groups_outlined),
-                  selectedIcon: Icon(Icons.groups),
-                  label: 'Groups',
                 ),
                 NavigationDestination(
                   icon: Icon(Icons.tune_outlined),

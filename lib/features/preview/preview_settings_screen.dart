@@ -19,7 +19,7 @@ class PreviewSettingsScreen extends StatelessWidget {
     listenable: device,
     builder: (context, _) => PreviewShell(
       title: 'Settings',
-      index: 4,
+      index: 1,
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [

@@ -169,7 +169,6 @@ void main() {
       var repo = repository();
       try {
         await repo.prepare();
-        await repo.setWallpaper('chat', 'dusk');
         final id = await repo.send('chat', 'survives relock and restart');
         await repo.flush();
         await repo.dispose();
@@ -185,7 +184,6 @@ void main() {
         repo = repository();
         await repo.prepare();
         await repo.flush();
-        expect(await repo.wallpaper('chat'), 'dusk');
         expect(requests.map((r) => r['mid']).toSet(), {id});
         expect(requests.length, greaterThanOrEqualTo(2));
         final saved = EncryptedCache('owner', secrets, directory: directory);

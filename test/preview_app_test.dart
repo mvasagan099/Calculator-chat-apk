@@ -151,7 +151,7 @@ void main() {
       );
       expect(store.values[PinVault.recordKey], isNull);
       await unlock(tester);
-      expect(find.text('Your space'), findsOneWidget);
+      expect(find.text('Chats'), findsWidgets);
     },
   );
 
@@ -169,7 +169,7 @@ void main() {
       await unlock(tester);
       expect(find.text('Maya Chen'), findsOneWidget);
       expect(find.textContaining('LOCAL PREVIEW'), findsOneWidget);
-      expect(find.text('Your space'), findsOneWidget);
+      expect(find.text('Chats'), findsWidgets);
     },
   );
 
@@ -190,7 +190,7 @@ void main() {
       expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      for (final tab in ['Updates', 'Calls', 'Groups', 'Settings']) {
+      for (final tab in ['Settings']) {
         await tester.tap(find.text(tab).last);
         await tester.pumpAndSettle();
         expect(find.textContaining('LOCAL PREVIEW'), findsOneWidget);

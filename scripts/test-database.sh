@@ -24,7 +24,6 @@ docker exec -i "$container" psql -U postgres -v ON_ERROR_STOP=1 < supabase/remot
 for test in supabase/tests/authorization.sql supabase/tests/media.sql supabase/tests/status.sql supabase/tests/calls.sql supabase/tests/retention.sql supabase/tests/devices.sql supabase/tests/privacy_preferences.sql supabase/tests/advanced_calls.sql; do
  docker exec -i "$container" psql -U postgres -v ON_ERROR_STOP=1 < "$test"
 done
-python3 scripts/test-call-races.py "$container"
 docker exec -i "$container" psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/user_id_auth.sql
 python3 scripts/test-user-id-races.py "$container"
 docker exec -i "$container" psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/self_chat_notifications.sql

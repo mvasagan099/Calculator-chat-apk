@@ -18,12 +18,29 @@ import 'package:calculator_messenger/features/chats/message_yourself_tile.dart';
 import 'package:calculator_messenger/features/chats/chat_list_screen.dart';
 import 'package:calculator_messenger/repositories/messenger_repository.dart';
 import 'package:calculator_messenger/features/contacts/contacts_screen.dart';
-import 'package:calculator_messenger/features/notifications/app_update.dart';
+import 'package:calculator_messenger/core/services/auth_service.dart';
 import 'package:calculator_messenger/features/notifications/notification_activity.dart';
 import 'package:calculator_messenger/features/notifications/notification_service.dart';
 import 'package:calculator_messenger/providers/app_providers.dart';
 import 'lock_biometric_test.dart' show ImmediatePinVault;
-import 'status_picker_test.dart' show PickerFixtureAuth;
+import 'pin_vault_test.dart' show MemorySecrets;
+
+class PickerFixtureAuth extends AuthService {
+  PickerFixtureAuth(SupabaseClient client, LockController lock)
+      : super(client, lock, MemorySecrets()) {
+    ownerMatches = true;
+    deviceAuthorized = true;
+  }
+  bool active = true;
+  int rechecks = 0;
+  @override
+  bool get signedIn => active && super.signedIn;
+  @override
+  Future<void> refreshDeviceAccess({bool initial = false}) async {
+    rechecks++;
+    if (!active || !deviceAuthorized) lock.lock();
+  }
+}
 
 class RecordingNotifications implements FlutterLocalNotificationsPlugin {
   final shown = <Map<String, dynamic>>[];
@@ -52,23 +69,19 @@ void main() {
   const mid = '15000000-0000-0000-0000-000000000004';
   final installed = <String, dynamic>{'package_id': 'app.calculatorspace.calculator_messenger', 'build_number': 1, 'abi': 'arm64-v8a',
     'certificate_sha256': List.filled(64, 'A').join()};
-  Map<String, dynamic> release() => {'id': mid, 'build_number': 2, 'package_id': installed['package_id'], 'abi': installed['abi'],
-    'certificate_sha256': installed['certificate_sha256'], 'apk_sha256': List.filled(64, 'b').join(),
-    'apk_url': 'https://github.com/mvasagan099/Calculator-chat-apk/releases/download/v2/app-arm64.apk',
-    'published': true, 'published_at': '2026-01-01T00:00:00Z'};
   late SupabaseClient client;
   late LockController lock;
   late PickerFixtureAuth auth;
   late NotificationService notifications;
   late RecordingNotifications local;
-  dynamic target, manifest;
+  dynamic target;
   Completer<dynamic>? deferredTarget, deferredCreate;
   var deny = false;
   final requests = <({String path, String body})>[];
   String encoded(Object value) => base64Url.encode(utf8.encode(jsonEncode(value))).replaceAll('=', '');
   setUp(() async {
     requests.clear(); deny = false; deferredTarget = null; deferredCreate = null;
-    target = {'conversation_id': cid}; manifest = null;
+    target = {'conversation_id': cid};
     SharedPreferences.setMockInitialValues({});
     client = SupabaseClient('https://fixture.invalid', 'public-fixture',
       authOptions: const AuthClientOptions(autoRefreshToken: false),
@@ -86,8 +99,6 @@ void main() {
           if (deny) { status = 403; body = {'message': 'Not authorized', 'code': '42501'}; }
         } else if (request.url.path.endsWith('/rpc/create_direct')) {
           body = deferredCreate == null ? cid : await deferredCreate!.future;
-        } else if (request.url.path.endsWith('/rpc/latest_android_release')) {
-          body = manifest;
         } else if (request.url.path.endsWith('/user_settings')) {
           body = {'notifications': true};
         }
@@ -134,21 +145,6 @@ void main() {
     deny = true; await notifications.handleForeground(incoming());
     await notifications.handleForeground(const RemoteMessage(data: {'kind': 'message', 'resource_id': mid, 'recipient_id': cid}));
     expect(local.shown, isEmpty);
-  });
-  test('real version notice requires matching installed identity and higher published build', () async {
-    await notifications.checkForAppUpdate(); expect(local.shown, isEmpty);
-    manifest = release(); await notifications.checkForAppUpdate();
-    expect(local.shown.single['body'], 'Update to the latest version');
-    await notifications.checkForAppUpdate(); expect(local.shown.length, 1);
-  });
-  test('version validator rejects older, unpublished, foreign, future and malformed releases', () {
-    final valid = release(); expect(VerifiedAppUpdate.parse(installed, valid), isNotNull);
-    for (final change in [
-      {'build_number': 1}, {'build_number': 0}, {'published': false}, {'package_id': 'foreign'}, {'abi': 'armeabi-v7a'},
-      {'certificate_sha256': List.filled(64, 'C').join()}, {'published_at': '2999-01-01T00:00:00Z'},
-      {'apk_url': 'https://evil.invalid/app.apk'}, {'apk_url': '${valid['apk_url']}?redirect=bad'},
-      {'apk_sha256': 'invalid'}, {'id': '../private'},
-    ]) { expect(VerifiedAppUpdate.parse(installed, {...valid, ...change}), isNull); }
   });
   test('notification parser drops preview data, rejects recipient forgery and ignores message version text', () {
     expect(NotificationActivity.parse(incoming().data), {'kind': 'message', 'resource_id': mid, 'recipient_id': owner});

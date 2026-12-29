@@ -77,18 +77,6 @@ class _PreviewAppState extends State<PreviewApp> {
         builder: (_, _) => guard(const PreviewChatsScreen(selecting: true)),
       ),
       GoRoute(
-        path: '/updates',
-        builder: (_, _) => guard(const PreviewUpdatesScreen()),
-      ),
-      GoRoute(
-        path: '/calls',
-        builder: (_, _) => guard(const PreviewCallsScreen()),
-      ),
-      GoRoute(
-        path: '/groups',
-        builder: (_, _) => guard(const PreviewChatsScreen(groups: true)),
-      ),
-      GoRoute(
         path: '/settings',
         builder: (_, _) => guard(
           PreviewSettingsScreen(lock: widget.lock, device: widget.device),
@@ -125,19 +113,6 @@ class _PreviewAppState extends State<PreviewApp> {
             person: previewConversation(state.pathParameters['id']!),
           ),
         ),
-      ),
-      GoRoute(
-        path: '/status/:id',
-        builder: (_, state) {
-          final conversation = previewConversation(state.pathParameters['id']!);
-          return guard(
-            conversation == null
-                ? const Scaffold(
-                    body: Center(child: Text('Preview status unavailable')),
-                  )
-                : PreviewStatusScreen(conversation: conversation),
-          );
-        },
       ),
     ],
   );

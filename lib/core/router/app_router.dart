@@ -10,11 +10,7 @@ import '../../features/authentication/auth_screen.dart';
 import '../../features/chats/chat_list_screen.dart';
 import '../../features/messaging/chat_screen.dart';
 import '../../features/contacts/contacts_screen.dart';
-import '../../features/calls/call_screen.dart';
-import '../../features/calls/call_history_screen.dart';
-import '../../features/groups/groups_screen.dart';
 import '../../features/groups/conversation_details_screen.dart';
-import '../../features/status/status_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/notifications/notification_service.dart';
 
@@ -103,25 +99,9 @@ class AppRouter {
           ),
         ),
         GoRoute(
-          path: '/calls',
-          pageBuilder: (_, state) => privatePage(state, const CallHistoryScreen()),
-        ),
-        GoRoute(
-          path: '/call/:id',
-          pageBuilder: (_, s) => privatePage(s, CallScreen(id: s.pathParameters['id']!), slideHorizontally: true),
-        ),
-        GoRoute(
-          path: '/groups',
-          pageBuilder: (_, state) => privatePage(state, const GroupsScreen()),
-        ),
-        GoRoute(
           path: '/details/:id',
           pageBuilder: (_, s) =>
               privatePage(s, ConversationDetailsScreen(id: s.pathParameters['id']!), slideHorizontally: true),
-        ),
-        GoRoute(
-          path: '/updates',
-          pageBuilder: (_, state) => privatePage(state, const StatusScreen()),
         ),
         GoRoute(
           path: '/settings',
@@ -209,35 +189,9 @@ class AppRouter {
       final id = activity['resource_id'];
       if (id is! String || !RegExp(r'^[0-9a-f-]{36}$').hasMatch(id)) return;
       String? path;
-      if (activity['kind'] == 'call') {
-        final call = await auth.client!
-            .from('calls')
-            .select('id')
-            .eq('id', id)
-            .maybeSingle();
-        if (call != null && current()) {
-          if (activity['action'] == 'reject') {
-            await auth.client!.functions.invoke(
-              'call-control',
-              body: {'call_id': id, 'action': 'reject'},
-            );
-            path = '/calls';
-          } else {
-            path = '/call/$id';
-          }
-        }
-      } else if (activity['kind'] == 'message') {
+      if (activity['kind'] == 'message') {
         final m = await auth.client!.rpc('notification_message_target', params: {'mid': id});
         if (m is Map && m['conversation_id'] is String) path = '/chat/${m['conversation_id']}';
-      }
-      if (activity['kind'] == 'missed_call') {
-        final history = await auth.client!.from('call_history').select('call_id')
-            .eq('call_id', id).eq('user_id', owner).maybeSingle();
-        if (history != null) path = '/calls';
-      }
-      if (activity['kind'] == 'app_update') {
-        final release = await notifications.verifyAppUpdate();
-        if (release?.id == id) path = '/settings';
       }
       if (path != null && current()) {
         router.go(path);

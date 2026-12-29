@@ -7,7 +7,6 @@ import '../../core/security/local_retention.dart';
 import '../../core/widgets/actions.dart';
 import '../../core/widgets/private_scaffold.dart';
 import '../../providers/app_providers.dart';
-import '../messaging/starred_messages_screen.dart';
 
 class ChatListScreen extends ConsumerStatefulWidget {
   const ChatListScreen({super.key});
@@ -63,87 +62,6 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
         .update({key: !(c[key] as bool)})
         .eq('conversation_id', c['id'])
         .eq('user_id', ref.read(messengerProvider).uid);
-  }
-
-  Future<void> promptAddFolder() async {
-    final controller = TextEditingController();
-    final name = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('New chat folder'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'e.g. Work, Family, Friends',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: const Text('Create'),
-          ),
-        ],
-      ),
-    );
-    if (name != null && name.isNotEmpty) {
-      final settings = ref.read(deviceSettingsProvider);
-      await settings?.addCustomFolder(name);
-      setState(() => selectedFolder = name);
-    }
-  }
-
-  Future<void> manageChatFolders(Map<String, dynamic> c) async {
-    final settings = ref.read(deviceSettingsProvider);
-    if (settings == null) return;
-    final customFolders = settings.customFolders;
-    if (customFolders.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No custom folders created yet. Tap "Add folder" above.')),
-      );
-      return;
-    }
-    final cid = c['id'] as String;
-    final assigned = settings.getFoldersForChat(cid).toSet();
-
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: Text('Folders for ${c['title']}'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final folder in customFolders)
-                CheckboxListTile(
-                  title: Text(folder),
-                  value: assigned.contains(folder),
-                  onChanged: (val) async {
-                    if (val == true) {
-                      assigned.add(folder);
-                    } else {
-                      assigned.remove(folder);
-                    }
-                    await settings.setFoldersForChat(cid, assigned.toList());
-                    setDialogState(() {});
-                    if (mounted) setState(() {});
-                  },
-                ),
-            ],
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Done'),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   String _formatChatTimestamp(String? iso) {
@@ -226,9 +144,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
     final (icon, headline, message) = switch (folder) {
       'Archived' => (Icons.archive_outlined, 'No archived chats', 'Chats you archive will appear safely here.'),
       'Unread' => (Icons.mark_chat_read_outlined, 'No unread messages', 'You are completely caught up!'),
-      'Groups' => (Icons.groups_outlined, 'No group conversations', 'Create or join a group to start collaborating.'),
-      'Direct' => (Icons.person_outline, 'No direct messages', 'Start a secure one-on-one private chat.'),
-      _ => (Icons.chat_bubble_outline_rounded, 'No conversations yet', 'Your private chats are protected by your secret calculator PIN.'),
+      _ => (Icons.chat_bubble_outline_rounded, 'No conversations yet', 'Your private 1-on-1 chats are protected by your secret calculator PIN.'),
     };
 
     return Center(
@@ -299,27 +215,6 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                 act(context, () => update(c, 'muted'));
               },
             ),
-            ListTile(
-              leading: const Icon(Icons.folder_outlined),
-              title: const Text('Manage folders...'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                manageChatFolders(c);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.star_outline),
-              title: const Text('Starred messages'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => StarredMessagesScreen(conversationId: c['id']),
-                  ),
-                );
-              },
-            ),
           ],
         ),
       ),
@@ -357,7 +252,6 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
               PersonAvatar(
                 name: c['title'] as String? ?? 'Chat',
                 path: c['avatar_path'] as String?,
-                bucket: c['kind'] == 'group' ? 'chat-media' : 'avatars',
                 radius: 25,
               ),
               const SizedBox(width: 14),
@@ -367,10 +261,6 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                   children: [
                     Row(
                       children: [
-                        if (c['kind'] == 'group') ...[
-                          Icon(Icons.groups_rounded, size: 16, color: colors.primary),
-                          const SizedBox(width: 4),
-                        ],
                         Expanded(
                           child: Text(
                             c['title'] as String? ?? 'Conversation',
@@ -449,23 +339,11 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final settings = ref.watch(deviceSettingsProvider);
-    final customFolders = settings?.customFolders ?? [];
-    final folders = ['All', 'Unread', 'Direct', 'Groups', 'Archived', ...customFolders];
+    const folders = ['All', 'Unread', 'Archived'];
 
     return PrivateScaffold(
-      title: 'Your space',
+      title: 'Chats',
       index: 0,
-      actions: [
-        IconButton(
-          tooltip: 'All starred messages',
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const StarredMessagesScreen()),
-          ),
-          icon: const Icon(Icons.star_outline),
-        ),
-      ],
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/contacts'),
         icon: const Icon(Icons.edit_outlined),
@@ -485,7 +363,6 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
               onChanged: (v) => setState(() => query = v.toLowerCase()),
             ),
           ),
-          // Chat Folders Filter Bar
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -507,11 +384,6 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                       },
                     ),
                   ),
-                ActionChip(
-                  avatar: const Icon(Icons.add, size: 16),
-                  label: const Text('Add folder'),
-                  onPressed: promptAddFolder,
-                ),
               ],
             ),
           ),
@@ -544,26 +416,20 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                       return row;
                     })
                     .where((c) {
+                      if (c['kind'] != 'direct') return false;
                       if (!(c['title'] as String).toLowerCase().contains(query)) {
                         return false;
                       }
                       final isArchived = c['archived'] == true;
                       if (isArchivedFolder) return isArchived;
                       if (isArchived) return false;
-
-                      if (selectedFolder == 'All') return true;
                       if (selectedFolder == 'Unread') {
                         return (c['unread'] as num? ?? 0) > 0;
                       }
-                      if (selectedFolder == 'Direct') return c['kind'] == 'direct';
-                      if (selectedFolder == 'Groups') return c['kind'] == 'group';
-
-                      final assigned = settings?.getFoldersForChat(c['id'] as String) ?? [];
-                      return assigned.contains(selectedFolder);
+                      return true;
                     })
                     .toList();
 
-                // Sticky Pinned Chats: Pinned chats are sorted strictly to the top!
                 rows.sort((a, b) {
                   final aPinned = a['pinned'] == true;
                   final bPinned = b['pinned'] == true;

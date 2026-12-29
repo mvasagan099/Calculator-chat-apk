@@ -38,7 +38,7 @@ class PreviewNotice extends StatelessWidget {
     color: Theme.of(context).colorScheme.secondaryContainer,
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
     child: const Text(
-      'LOCAL PREVIEW · Sample data · No messages or calls are sent',
+      'LOCAL PREVIEW · Sample data · No messages are sent',
       textAlign: TextAlign.center,
       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
     ),

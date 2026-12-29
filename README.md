@@ -1,5 +1,11 @@
 # Calculator Messenger
 
+> **Simplified 1-on-1 + Private Vault Version:** This branch (`codex/optimized-auth-media-release`) is streamlined to core **1-on-1 messaging** and the encrypted **Private Vault**, keeping the **calculator disguise, secret PIN unlock/change flow, and auto-relock** intact.
+>
+> The preserved full version (with voice calls, video calls, group chats, status updates, encrypted backup/restore, polls, stickers/GIFs, scheduled/starred messages, edit history, location sharing, voice notes, wallpapers/folders, storage manager/diagnostics, app updater, and 13 launcher icons) is available on the [`full-version` branch](https://github.com/mvasagan099/Calculator-chat-apk/tree/full-version) and the [`v1.0-full` tag/release](https://github.com/mvasagan099/Calculator-chat-apk/releases/tag/v1.0-full). Calculator + secret PIN unlock remain in both versions.
+>
+> **Switching versions:** Run `flutter pub get` (reinstall dependencies) and review environment/schema notes (`LIVEKIT_*` vars and call/group/extra tables remain on the backend for `full-version` compatibility).
+
 A Flutter Android app that opens as a functional calculator and unlocks a private messaging UI after the owner enters their configured PIN and presses `=`.
 
 **Phase 1 runs locally without service credentials.** Its messenger screens contain clearly labelled, read-only development fixtures. They never impersonate Supabase messages or send messages/calls. Existing connected-mode source and backend files are preserved for Phase 2 deployment and testing.

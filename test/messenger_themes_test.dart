@@ -6,7 +6,6 @@ import 'package:calculator_messenger/core/services/device_settings.dart';
 import 'package:calculator_messenger/core/security/lock_controller.dart';
 import 'package:calculator_messenger/core/widgets/privacy_gate.dart';
 import 'package:calculator_messenger/features/calculator/calculator_screen.dart';
-import 'package:calculator_messenger/features/messaging/chat_backdrop.dart';
 import 'lock_biometric_test.dart' show ImmediatePinVault;
 
 void main() {
@@ -20,7 +19,7 @@ void main() {
         if (variant == MessengerTheme.defaultTheme) expect(messenger.colorScheme, base.colorScheme);
         await tester.pumpWidget(MaterialApp(theme: base, home: Column(children: [
           Expanded(child: CalculatorScreen(lock: lock)),
-          Theme(data: messenger, child: const ChatBackdrop(style: 'plain', child: Text('Private preview'))),
+          Theme(data: messenger, child: const SizedBox(child: Text('Private preview'))),
         ])));
         final calculator = tester.element(find.byType(CalculatorScreen));
         expect(Theme.of(calculator).colorScheme, base.colorScheme);
